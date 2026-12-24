@@ -4,15 +4,24 @@ const ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
 
 export const MODELS = {
+    "claude-fable-5-2": "Claude Fable 5.2",
+    "claude-fable-5-1": "Claude Fable 5.1",
+    "claude-opus-5-6": "Claude Opus 5.6",
+    "claude-opus-5-5": "Claude Opus 5.5",
+    "claude-opus-5": "Claude Opus 5",
     "claude-opus-4-8": "Claude Opus 4.8",
     "claude-opus-4-7": "Claude Opus 4.7",
     "claude-opus-4-6": "Claude Opus 4.6",
+    "claude-sonnet-5-6": "Claude Sonnet 5.6",
+    "claude-sonnet-5-5": "Claude Sonnet 5.5",
+    "claude-sonnet-5": "Claude Sonnet 5",
     "claude-sonnet-4-6": "Claude Sonnet 4.6",
+    "claude-haiku-5-5": "Claude Haiku 5.5",
     "claude-haiku-4-5": "Claude Haiku 4.5",
 } as const;
 export type ModelId = keyof typeof MODELS;
-export const DEFAULT_MODEL: ModelId = "claude-opus-4-8";
-export const DEFAULT_MAX_TOKENS = 2048;
+export const DEFAULT_MODEL: ModelId = "claude-opus-5-6";
+export const DEFAULT_MAX_TOKENS = 16000;
 
 const SYSTEM_PROMPT = `You are Sage, an assistant embedded in the user's note-taking app. Your role is to explain selected passages from their notes in clear, intuitive language that helps the user understand technical concepts.
 
@@ -34,8 +43,12 @@ interface AnthropicTextBlock {
     text: string;
 }
 
+// A reply also holds thinking blocks, which carry no text.
+type AnthropicContentBlock = AnthropicTextBlock | { type: string };
+
 interface AnthropicMessagesResponse {
-    content: AnthropicTextBlock[];
+    content: AnthropicContentBlock[];
+    stop_reason: string | null;
 }
 
 export interface SelectionContext {
@@ -91,11 +104,15 @@ export async function explain(
     }
 
     const data = response.json as AnthropicMessagesResponse;
+    if (data.stop_reason === "refusal") throw new Error("The model declined this request.");
+    if (data.stop_reason === "max_tokens") throw new Error("Max tokens limit reached.");
+
     const fullText = data.content
-        .filter((block) => block.type === "text")
+        .filter((block): block is AnthropicTextBlock => block.type === "text")
         .map((block) => block.text)
         .join("")
         .trim();
+    if (!fullText) throw new Error("The model returned an empty response.");
 
     const newlineIdx = fullText.indexOf("\n");
     if (newlineIdx === -1) {

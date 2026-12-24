@@ -122,7 +122,7 @@ export class SageSettingTab extends PluginSettingTab {
 
         new Setting(this.containerEl)
             .setName("Max tokens")
-            .setDesc("Upper bound on the length of the model's response.")
+            .setDesc("Upper bound on the model's output, including any thinking.")
             .addText((text) => {
                 text.inputEl.type = "number";
                 text.inputEl.min = "1";
