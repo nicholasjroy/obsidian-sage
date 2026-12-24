@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, SecretComponent, Setting } from "obsidian";
+import { App, PluginSettingTab, SettingDefinitionItem } from "obsidian";
 import type SagePlugin from "./main";
 import { MODELS, ModelId, DEFAULT_MODEL, EFFORTS, Effort, DEFAULT_EFFORT, DEFAULT_MAX_TOKENS, DEFAULT_PROMPT } from "./model";
 
@@ -31,6 +31,17 @@ export const DEFAULT_SETTINGS: SageSettings = {
     prompt: DEFAULT_PROMPT,
 };
 
+function numberControl(key: "contextBefore" | "contextAfter" | "maxTokens", min: number) {
+    return {
+        type: "number" as const,
+        key,
+        min,
+        placeholder: String(DEFAULT_SETTINGS[key]),
+        defaultValue: DEFAULT_SETTINGS[key],
+        validate: (n: number) => (Number.isInteger(n) && n >= min ? undefined : `Enter a whole number of at least ${min}.`),
+    };
+}
+
 export class SageSettingTab extends PluginSettingTab {
     plugin: SagePlugin;
 
@@ -39,169 +50,89 @@ export class SageSettingTab extends PluginSettingTab {
         this.plugin = plugin;
     }
 
-    display(): void {
-        this.containerEl.empty();
-
-        new Setting(this.containerEl)
-            .setName("Concepts folder")
-            .setDesc("Name of the folder where concept notes are created (vault root if blank).")
-            .addText((text) =>
-                text
-                    .setPlaceholder("Concepts")
-                    .setValue(this.plugin.settings.conceptsFolder)
-                    .onChange(async (value) => {
-                        this.plugin.settings.conceptsFolder = value.trim();
-                        await this.plugin.saveSettings();
-                    })
-            );
-
-        new Setting(this.containerEl)
-            .setName("Selection style")
-            .setDesc((() => {
-                const frag = createFragment();
-                frag.appendText("Display style of the selected text after a concept is created. ");
-                frag.createEl("em", {
-                    text:
-                        'Warning: "Highlight" breaks existing highlights in the selected text, ' +
-                        'and "Wikilink" breaks math rendering.',
-                });
-                return frag;
-            })())
-            .addDropdown((dropdown) =>
-                dropdown
-                    .addOptions({
-                        none: "None",
-                        highlight: "Highlight",
-                        wikilink: "Wikilink",
-                    })
-                    .setValue(this.plugin.settings.selectionStyle)
-                    .onChange(async (value) => {
-                        this.plugin.settings.selectionStyle = value as SelectionStyle;
-                        await this.plugin.saveSettings();
-                    })
-            );
-
-        new Setting(this.containerEl)
-            .setName("Concept alias")
-            .setDesc("Display name of the concept wikilink.")
-            .addDropdown((dropdown) =>
-                dropdown
-                    .addOptions({
-                        icon: "🌿",
-                        title: "Title",
-                    })
-                    .setValue(this.plugin.settings.conceptAlias)
-                    .onChange(async (value) => {
-                        this.plugin.settings.conceptAlias = value as ConceptAlias;
-                        await this.plugin.saveSettings();
-                    })
-            );
-
-        this.addContextSetting("contextBefore", "Context before", "before");
-        this.addContextSetting("contextAfter", "Context after", "after");
-
-        new Setting(this.containerEl)
-            .setName("Model")
-            .setDesc("Anthropic model used to explain selections.")
-            .addDropdown((dropdown) =>
-                dropdown
-                    .addOptions(MODELS)
-                    .setValue(this.plugin.settings.model)
-                    .onChange(async (value) => {
-                        this.plugin.settings.model = value as ModelId;
-                        await this.plugin.saveSettings();
-                    })
-            );
-
-        new Setting(this.containerEl)
-            .setName("Effort")
-            .setDesc("How much the model thinks before answering. Lower is faster and cheaper.")
-            .addDropdown((dropdown) =>
-                dropdown
-                    .addOptions(EFFORTS)
-                    .setValue(this.plugin.settings.effort)
-                    .onChange(async (value) => {
-                        this.plugin.settings.effort = value as Effort;
-                        await this.plugin.saveSettings();
-                    })
-            );
-
-        new Setting(this.containerEl)
-            .setName("Max tokens")
-            .setDesc("Upper bound on the model's output, including any thinking.")
-            .addText((text) => {
-                text.inputEl.type = "number";
-                text.inputEl.min = "1";
-                text
-                    .setPlaceholder(String(DEFAULT_MAX_TOKENS))
-                    .setValue(String(this.plugin.settings.maxTokens))
-                    .onChange(async (value) => {
-                        const n = Number.parseInt(value, 10);
-                        this.plugin.settings.maxTokens = Number.isFinite(n) && n >= 1 ? n : DEFAULT_MAX_TOKENS;
-                        await this.plugin.saveSettings();
+    getSettingDefinitions(): SettingDefinitionItem<keyof SageSettings>[] {
+        return [
+            {
+                name: "Concepts folder",
+                desc: "Name of the folder where concept notes are created (vault root if blank).",
+                control: { type: "text", key: "conceptsFolder", placeholder: "Concepts" },
+            },
+            {
+                name: "Selection style",
+                desc: createFragment((frag) => {
+                    frag.appendText("Display style of the selected text after a concept is created. ");
+                    frag.createEl("em", {
+                        text:
+                            'Warning: "Highlight" breaks existing highlights in the selected text, ' +
+                            'and "Wikilink" breaks math rendering.',
                     });
-            });
-
-        new Setting(this.containerEl)
-            .setName("Prompt")
-            .setDesc("Instructions for how explanations are written.")
-            .addTextArea((text) => {
-                text.inputEl.rows = 10;
-                text.inputEl.cols = 40;
-                text
-                    .setValue(this.plugin.settings.prompt)
-                    .onChange(async (value) => {
-                        this.plugin.settings.prompt = value;
-                        await this.plugin.saveSettings();
-                    });
-            });
-
-        new Setting(this.containerEl)
-            .setName("API key")
-            .setDesc("Anthropic API key used to explain selections.")
-            .addComponent((el) =>
-                new SecretComponent(this.app, el)
-                    .setValue(this.plugin.settings.apiKeySecret)
-                    .onChange(async (value) => {
-                        this.plugin.settings.apiKeySecret = value ?? "";
-                        await this.plugin.saveSettings();
-                    })
-            );
-
-        new Setting(this.containerEl)
-            .setName("Reset all settings")
-            .setDesc("Restore every setting to its default, except the API key.")
-            .addButton((button) => {
-                let confirming = false;
-                button.setButtonText("Reset").onClick(async () => {
-                    if (!confirming) {
-                        confirming = true;
-                        button.setButtonText("Confirm reset");
-                        return;
-                    }
-                    const { apiKeySecret } = this.plugin.settings;
-                    this.plugin.settings = { ...DEFAULT_SETTINGS, apiKeySecret };
-                    await this.plugin.saveSettings();
-                    this.display();
-                });
-            });
-    }
-
-    private addContextSetting(key: "contextBefore" | "contextAfter", name: string, side: string): void {
-        new Setting(this.containerEl)
-            .setName(name)
-            .setDesc(`Maximum number of characters to include ${side} the selection.`)
-            .addText((text) => {
-                text.inputEl.type = "number";
-                text.inputEl.min = "0";
-                text
-                    .setPlaceholder(String(DEFAULT_SETTINGS[key]))
-                    .setValue(String(this.plugin.settings[key]))
-                    .onChange(async (value) => {
-                        const n = Number.parseInt(value, 10);
-                        this.plugin.settings[key] = Number.isFinite(n) && n >= 0 ? n : 0;
-                        await this.plugin.saveSettings();
-                    });
-            });
+                }),
+                control: {
+                    type: "dropdown",
+                    key: "selectionStyle",
+                    options: { none: "None", highlight: "Highlight", wikilink: "Wikilink" },
+                },
+            },
+            {
+                name: "Concept alias",
+                desc: "Display name of the concept wikilink.",
+                control: { type: "dropdown", key: "conceptAlias", options: { icon: "🌿", title: "Title" } },
+            },
+            {
+                name: "Context before",
+                desc: "Maximum number of characters to include before the selection.",
+                control: numberControl("contextBefore", 0),
+            },
+            {
+                name: "Context after",
+                desc: "Maximum number of characters to include after the selection.",
+                control: numberControl("contextAfter", 0),
+            },
+            {
+                name: "Model",
+                desc: "Anthropic model used to explain selections.",
+                control: { type: "dropdown", key: "model", options: MODELS },
+            },
+            {
+                name: "Effort",
+                desc: "How much the model thinks before answering. Lower is faster and cheaper.",
+                control: { type: "dropdown", key: "effort", options: EFFORTS },
+            },
+            {
+                name: "Max tokens",
+                desc: "Upper bound on the model's output, including any thinking.",
+                control: numberControl("maxTokens", 1),
+            },
+            {
+                name: "Prompt",
+                desc: "Instructions for how explanations are written.",
+                control: { type: "textarea", key: "prompt", rows: 10 },
+            },
+            {
+                name: "API key",
+                desc: "Anthropic API key used to explain selections.",
+                control: { type: "secret", key: "apiKeySecret" },
+            },
+            {
+                name: "Reset all settings",
+                desc: "Restore every setting to its default, except the API key.",
+                render: (setting) => {
+                    let confirming = false;
+                    setting.addButton((button) =>
+                        button.setButtonText("Reset").setDestructive().onClick(async () => {
+                            if (!confirming) {
+                                confirming = true;
+                                button.setButtonText("Confirm reset");
+                                return;
+                            }
+                            const { apiKeySecret } = this.plugin.settings;
+                            this.plugin.settings = { ...DEFAULT_SETTINGS, apiKeySecret };
+                            await this.plugin.saveSettings();
+                            this.update();
+                        })
+                    );
+                },
+            },
+        ];
     }
 }

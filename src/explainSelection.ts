@@ -23,7 +23,7 @@ export async function explainSelection(plugin: SagePlugin, editor: Editor) {
     const sourceFile = app.workspace.getActiveFile();
 
     const {
-        conceptsFolder: folder,
+        conceptsFolder,
         selectionStyle,
         conceptAlias,
         apiKeySecret,
@@ -34,6 +34,7 @@ export async function explainSelection(plugin: SagePlugin, editor: Editor) {
         maxTokens,
         prompt,
     } = settings;
+    const folder = conceptsFolder.trim();
     const apiKey = apiKeySecret ? app.secretStorage.getSecret(apiKeySecret) : null;
     if (!apiKey) {
         new Notice("Sage: input an API key in settings.");

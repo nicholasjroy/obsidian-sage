@@ -4,7 +4,7 @@ Select a term or passage and Sage uses the Anthropic API to generate a linked co
 
 ## Requirements
 
-- Obsidian 1.11.5 or later
+- Obsidian 1.13.2 or later
 - An Anthropic API key
 - A markdown note in your vault
 
