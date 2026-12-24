@@ -10,7 +10,8 @@ export interface SageSettings {
     selectionStyle: SelectionStyle;
     conceptAlias: ConceptAlias;
     apiKeySecret: string;
-    contextLength: number;
+    contextBefore: number;
+    contextAfter: number;
     model: ModelId;
     effort: Effort;
     maxTokens: number;
@@ -21,7 +22,8 @@ export const DEFAULT_SETTINGS: SageSettings = {
     selectionStyle: "none",
     conceptAlias: "title",
     apiKeySecret: "",
-    contextLength: 2000,
+    contextBefore: 1000,
+    contextAfter: 1000,
     model: DEFAULT_MODEL,
     effort: DEFAULT_EFFORT,
     maxTokens: DEFAULT_MAX_TOKENS,
@@ -93,21 +95,8 @@ export class SageSettingTab extends PluginSettingTab {
                     })
             );
 
-        new Setting(this.containerEl)
-            .setName("Context length")
-            .setDesc("Total number of characters around the selection to send as context.")
-            .addText((text) => {
-                text.inputEl.type = "number";
-                text.inputEl.min = "0";
-                text
-                    .setPlaceholder("2000")
-                    .setValue(String(this.plugin.settings.contextLength))
-                    .onChange(async (value) => {
-                        const n = Number.parseInt(value, 10);
-                        this.plugin.settings.contextLength = Number.isFinite(n) && n >= 0 ? n : 0;
-                        await this.plugin.saveSettings();
-                    });
-            });
+        this.addContextSetting("contextBefore", "Context before", "before");
+        this.addContextSetting("contextAfter", "Context after", "after");
 
         new Setting(this.containerEl)
             .setName("Model")
@@ -162,5 +151,23 @@ export class SageSettingTab extends PluginSettingTab {
                         await this.plugin.saveSettings();
                     })
             );
+    }
+
+    private addContextSetting(key: "contextBefore" | "contextAfter", name: string, side: string): void {
+        new Setting(this.containerEl)
+            .setName(name)
+            .setDesc(`Maximum number of characters to include ${side} the selection.`)
+            .addText((text) => {
+                text.inputEl.type = "number";
+                text.inputEl.min = "0";
+                text
+                    .setPlaceholder(String(DEFAULT_SETTINGS[key]))
+                    .setValue(String(this.plugin.settings[key]))
+                    .onChange(async (value) => {
+                        const n = Number.parseInt(value, 10);
+                        this.plugin.settings[key] = Number.isFinite(n) && n >= 0 ? n : 0;
+                        await this.plugin.saveSettings();
+                    });
+            });
     }
 }

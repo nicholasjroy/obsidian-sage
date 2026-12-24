@@ -47,17 +47,15 @@ export function getContextAround(
     editor: Editor,
     from: EditorPosition,
     to: EditorPosition,
-    maxTotalChars: number,
+    maxBefore: number,
+    maxAfter: number,
 ): { leading: string; trailing: string } {
-    if (maxTotalChars <= 0) return { leading: "", trailing: "" };
     const doc = editor.getValue();
     const fromOffset = editor.posToOffset(from);
     const toOffset = editor.posToOffset(to);
-    const leadingChars = Math.floor(maxTotalChars / 2);
-    const trailingChars = maxTotalChars - leadingChars;
     return {
-        leading: doc.slice(Math.max(0, fromOffset - leadingChars), fromOffset),
-        trailing: doc.slice(toOffset, toOffset + trailingChars),
+        leading: doc.slice(Math.max(0, fromOffset - maxBefore), fromOffset),
+        trailing: doc.slice(toOffset, toOffset + maxAfter),
     };
 }
 

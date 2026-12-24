@@ -27,7 +27,8 @@ export async function explainSelection(plugin: SagePlugin, editor: Editor) {
         selectionStyle,
         conceptAlias,
         apiKeySecret,
-        contextLength,
+        contextBefore,
+        contextAfter,
         model,
         effort,
         maxTokens,
@@ -38,7 +39,7 @@ export async function explainSelection(plugin: SagePlugin, editor: Editor) {
         return;
     }
 
-    const context = getContextAround(editor, from, to, contextLength);
+    const context = getContextAround(editor, from, to, contextBefore, contextAfter);
 
     const notice = new Notice("", 0);
     const baseText = `Sage: explaining "${truncate(selection)}"`;
