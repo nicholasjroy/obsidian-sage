@@ -1,6 +1,6 @@
 import { App, PluginSettingTab, SecretComponent, Setting } from "obsidian";
 import type SagePlugin from "./main";
-import { MODELS, ModelId, DEFAULT_MODEL, DEFAULT_MAX_TOKENS } from "./model";
+import { MODELS, ModelId, DEFAULT_MODEL, EFFORTS, Effort, DEFAULT_EFFORT, DEFAULT_MAX_TOKENS } from "./model";
 
 export type SelectionStyle = "none" | "highlight" | "wikilink";
 export type ConceptAlias = "icon" | "title";
@@ -12,6 +12,7 @@ export interface SageSettings {
     apiKeySecret: string;
     contextLength: number;
     model: ModelId;
+    effort: Effort;
     maxTokens: number;
 }
 
@@ -22,6 +23,7 @@ export const DEFAULT_SETTINGS: SageSettings = {
     apiKeySecret: "",
     contextLength: 2000,
     model: DEFAULT_MODEL,
+    effort: DEFAULT_EFFORT,
     maxTokens: DEFAULT_MAX_TOKENS,
 };
 
@@ -116,6 +118,19 @@ export class SageSettingTab extends PluginSettingTab {
                     .setValue(this.plugin.settings.model)
                     .onChange(async (value) => {
                         this.plugin.settings.model = value as ModelId;
+                        await this.plugin.saveSettings();
+                    })
+            );
+
+        new Setting(this.containerEl)
+            .setName("Effort")
+            .setDesc("How much the model thinks before answering. Lower is faster and cheaper.")
+            .addDropdown((dropdown) =>
+                dropdown
+                    .addOptions(EFFORTS)
+                    .setValue(this.plugin.settings.effort)
+                    .onChange(async (value) => {
+                        this.plugin.settings.effort = value as Effort;
                         await this.plugin.saveSettings();
                     })
             );

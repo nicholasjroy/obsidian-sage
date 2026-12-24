@@ -29,6 +29,7 @@ export async function explainSelection(plugin: SagePlugin, editor: Editor) {
         apiKeySecret,
         contextLength,
         model,
+        effort,
         maxTokens,
     } = settings;
     const apiKey = apiKeySecret ? app.secretStorage.getSecret(apiKeySecret) : null;
@@ -52,7 +53,7 @@ export async function explainSelection(plugin: SagePlugin, editor: Editor) {
 
     let result: ExplainResult;
     try {
-        result = await explain(selection, apiKey, { model, maxTokens, context });
+        result = await explain(selection, apiKey, { model, effort, maxTokens, context });
     } catch (err) {
         new Notice(`Sage: ${err instanceof Error ? err.message : String(err)}`);
         return;

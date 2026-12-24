@@ -31,6 +31,7 @@ If a concept note with the same title already exists, Sage links to it instead o
 - **Concept alias**: display the link as "🌿" or the concept's title.
 - **Context length**: total characters around the selection sent to the model as context.
 - **Model**: which Anthropic model to use. If a model declines a request, an earlier model may answer at its own price. Fable models and Opus 5.6 need 30-day data retention, the Anthropic default.
+- **Effort**: how much the model thinks before answering. Lower is faster and cheaper. Claude Haiku 4.5 ignores this.
 - **Max tokens**: upper bound on the model's output, including any thinking.
 - **API key**: your Anthropic API key, stored in Obsidian's secret storage.
 

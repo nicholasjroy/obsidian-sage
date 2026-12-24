@@ -35,6 +35,16 @@ const MODELS_WITH_FALLBACK: ReadonlySet<ModelId> = new Set<ModelId>([
     "claude-sonnet-5-5",
 ]);
 
+export const EFFORTS = {
+    low: "Low",
+    medium: "Medium",
+    high: "High",
+} as const;
+export type Effort = keyof typeof EFFORTS;
+export const DEFAULT_EFFORT: Effort = "medium";
+
+const MODELS_WITHOUT_EFFORT: ReadonlySet<ModelId> = new Set<ModelId>(["claude-haiku-4-5"]);
+
 const SYSTEM_PROMPT = `You are Sage, an assistant embedded in the user's note-taking app. Your role is to explain selected passages from their notes in clear, intuitive language that helps the user understand technical concepts.
 
 The user will provide a passage to explain, possibly with surrounding context from their notes. Use the context to disambiguate the selection's meaning, but focus your explanation on the selected text only.
@@ -72,6 +82,7 @@ export interface SelectionContext {
 
 export interface ExplainOptions {
     model: ModelId;
+    effort: Effort;
     maxTokens: number;
     context?: SelectionContext;
 }
@@ -98,6 +109,7 @@ export async function explain(
     if (trailing) blocks.push(`<context_after>\n${trailing}\n</context_after>`);
     const prompt = blocks.join("\n\n");
 
+    const sendEffort = !MODELS_WITHOUT_EFFORT.has(options.model);
     const useFallback = MODELS_WITH_FALLBACK.has(options.model);
 
     const response = await requestUrl({
@@ -114,6 +126,7 @@ export async function explain(
             max_tokens: options.maxTokens,
             system: SYSTEM_PROMPT,
             messages: [{ role: "user", content: prompt }],
+            ...(sendEffort && { output_config: { effort: options.effort } }),
             ...(useFallback && { fallbacks: "default" }),
         }),
         throw: false,
