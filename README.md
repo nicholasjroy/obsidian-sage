@@ -4,7 +4,7 @@ Select a term or passage and Sage uses the Anthropic API to generate a linked co
 
 ## Requirements
 
-- Obsidian 1.11.4 or later
+- Obsidian 1.11.5 or later
 - An Anthropic API key
 - A markdown note in your vault
 
@@ -14,7 +14,7 @@ Open **Settings → Sage** and paste your Anthropic API key.
 
 > **Note:** When you explain a selection, Sage sends the selected text and up to 1000 characters (configurable) of context on each side to the Anthropic API.
 
-> **Caution:** Your API key is kept in Obsidian's secret storage, which is currently not encrypted at rest: other programs on your computer could read it.
+> **Note:** Your API key is kept in Obsidian's secret storage, not in Sage's settings. How well it is protected depends on Obsidian and your device.
 
 ## Usage
 

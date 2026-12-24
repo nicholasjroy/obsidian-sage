@@ -2,7 +2,7 @@
 	"id": "sage",
 	"name": "Sage",
 	"version": "0.1.1",
-	"minAppVersion": "1.11.4",
+	"minAppVersion": "1.11.5",
 	"description": "Generate linked concept notes from selected text in your vault.",
 	"author": "nicholasjroy",
 	"authorUrl": "https://github.com/nicholasjroy",
