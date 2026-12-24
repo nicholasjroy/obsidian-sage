@@ -35,6 +35,7 @@ If a concept note with the same title already exists, Sage links to it instead o
 - **Max tokens**: upper bound on the model's output, including any thinking.
 - **Prompt**: instructions for how explanations are written.
 - **API key**: your Anthropic API key, stored in Obsidian's secret storage.
+- **Reset all settings**: restore every setting to its default, except the API key.
 
 ## License
 

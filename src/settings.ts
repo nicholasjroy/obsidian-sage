@@ -1,4 +1,4 @@
-import { App, ExtraButtonComponent, PluginSettingTab, SecretComponent, Setting } from "obsidian";
+import { App, PluginSettingTab, SecretComponent, Setting } from "obsidian";
 import type SagePlugin from "./main";
 import { MODELS, ModelId, DEFAULT_MODEL, EFFORTS, Effort, DEFAULT_EFFORT, DEFAULT_MAX_TOKENS, DEFAULT_PROMPT } from "./model";
 
@@ -53,8 +53,7 @@ export class SageSettingTab extends PluginSettingTab {
                         this.plugin.settings.conceptsFolder = value.trim();
                         await this.plugin.saveSettings();
                     })
-            )
-            .addExtraButton(this.resetButton("conceptsFolder"));
+            );
 
         new Setting(this.containerEl)
             .setName("Selection style")
@@ -80,8 +79,7 @@ export class SageSettingTab extends PluginSettingTab {
                         this.plugin.settings.selectionStyle = value as SelectionStyle;
                         await this.plugin.saveSettings();
                     })
-            )
-            .addExtraButton(this.resetButton("selectionStyle"));
+            );
 
         new Setting(this.containerEl)
             .setName("Concept alias")
@@ -97,8 +95,7 @@ export class SageSettingTab extends PluginSettingTab {
                         this.plugin.settings.conceptAlias = value as ConceptAlias;
                         await this.plugin.saveSettings();
                     })
-            )
-            .addExtraButton(this.resetButton("conceptAlias"));
+            );
 
         this.addContextSetting("contextBefore", "Context before", "before");
         this.addContextSetting("contextAfter", "Context after", "after");
@@ -114,8 +111,7 @@ export class SageSettingTab extends PluginSettingTab {
                         this.plugin.settings.model = value as ModelId;
                         await this.plugin.saveSettings();
                     })
-            )
-            .addExtraButton(this.resetButton("model"));
+            );
 
         new Setting(this.containerEl)
             .setName("Effort")
@@ -128,8 +124,7 @@ export class SageSettingTab extends PluginSettingTab {
                         this.plugin.settings.effort = value as Effort;
                         await this.plugin.saveSettings();
                     })
-            )
-            .addExtraButton(this.resetButton("effort"));
+            );
 
         new Setting(this.containerEl)
             .setName("Max tokens")
@@ -145,8 +140,7 @@ export class SageSettingTab extends PluginSettingTab {
                         this.plugin.settings.maxTokens = Number.isFinite(n) && n >= 1 ? n : DEFAULT_MAX_TOKENS;
                         await this.plugin.saveSettings();
                     });
-            })
-            .addExtraButton(this.resetButton("maxTokens"));
+            });
 
         new Setting(this.containerEl)
             .setName("Prompt")
@@ -160,8 +154,7 @@ export class SageSettingTab extends PluginSettingTab {
                         this.plugin.settings.prompt = value;
                         await this.plugin.saveSettings();
                     });
-            })
-            .addExtraButton(this.resetButton("prompt"));
+            });
 
         new Setting(this.containerEl)
             .setName("API key")
@@ -174,6 +167,24 @@ export class SageSettingTab extends PluginSettingTab {
                         await this.plugin.saveSettings();
                     })
             );
+
+        new Setting(this.containerEl)
+            .setName("Reset all settings")
+            .setDesc("Restore every setting to its default, except the API key.")
+            .addButton((button) => {
+                let confirming = false;
+                button.setButtonText("Reset").onClick(async () => {
+                    if (!confirming) {
+                        confirming = true;
+                        button.setButtonText("Confirm reset");
+                        return;
+                    }
+                    const { apiKeySecret } = this.plugin.settings;
+                    this.plugin.settings = { ...DEFAULT_SETTINGS, apiKeySecret };
+                    await this.plugin.saveSettings();
+                    this.display();
+                });
+            });
     }
 
     private addContextSetting(key: "contextBefore" | "contextAfter", name: string, side: string): void {
@@ -191,19 +202,6 @@ export class SageSettingTab extends PluginSettingTab {
                         this.plugin.settings[key] = Number.isFinite(n) && n >= 0 ? n : 0;
                         await this.plugin.saveSettings();
                     });
-            })
-            .addExtraButton(this.resetButton(key));
-    }
-
-    private resetButton<K extends keyof SageSettings>(key: K) {
-        return (button: ExtraButtonComponent) =>
-            button
-                .setIcon("rotate-ccw")
-                .setTooltip("Reset to default")
-                .onClick(async () => {
-                    this.plugin.settings[key] = DEFAULT_SETTINGS[key];
-                    await this.plugin.saveSettings();
-                    this.display();
-                });
+            });
     }
 }
