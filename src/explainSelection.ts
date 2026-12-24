@@ -60,6 +60,9 @@ export async function explainSelection(plugin: SagePlugin, editor: Editor) {
         window.clearInterval(spinner);
         notice.hide();
     }
+    if (result.fallbackModel) {
+        new Notice(`Sage: ${model} declined this request. Answered by ${result.fallbackModel} instead.`);
+    }
 
     const fallbackTitle = Math.random().toString(36).slice(2, 10);
     const title = sanitizeFilename(result.title, fallbackTitle);

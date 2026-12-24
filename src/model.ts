@@ -2,6 +2,8 @@ import { requestUrl } from "obsidian";
 
 const ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
+// Beta: when a safety classifier declines a request, Anthropic retries it on another model.
+const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
 export const MODELS = {
     "claude-fable-5-2": "Claude Fable 5.2",
@@ -23,6 +25,16 @@ export type ModelId = keyof typeof MODELS;
 export const DEFAULT_MODEL: ModelId = "claude-opus-5-6";
 export const DEFAULT_MAX_TOKENS = 16000;
 
+const MODELS_WITH_FALLBACK: ReadonlySet<ModelId> = new Set<ModelId>([
+    "claude-fable-5-2",
+    "claude-fable-5-1",
+    "claude-opus-5-6",
+    "claude-opus-5-5",
+    "claude-opus-5",
+    "claude-sonnet-5-6",
+    "claude-sonnet-5-5",
+]);
+
 const SYSTEM_PROMPT = `You are Sage, an assistant embedded in the user's note-taking app. Your role is to explain selected passages from their notes in clear, intuitive language that helps the user understand technical concepts.
 
 The user will provide a passage to explain, possibly with surrounding context from their notes. Use the context to disambiguate the selection's meaning, but focus your explanation on the selected text only.
@@ -43,12 +55,14 @@ interface AnthropicTextBlock {
     text: string;
 }
 
-// A reply also holds thinking blocks, which carry no text.
+// A reply also holds thinking and fallback blocks, which carry no text.
 type AnthropicContentBlock = AnthropicTextBlock | { type: string };
 
 interface AnthropicMessagesResponse {
+    model: string;
     content: AnthropicContentBlock[];
     stop_reason: string | null;
+    usage?: { iterations?: { type: string }[] | null };
 }
 
 export interface SelectionContext {
@@ -65,6 +79,8 @@ export interface ExplainOptions {
 export interface ExplainResult {
     title: string;
     body: string;
+    // The model that answered if the selected one declined.
+    fallbackModel: string | null;
 }
 
 export async function explain(
@@ -82,6 +98,8 @@ export async function explain(
     if (trailing) blocks.push(`<context_after>\n${trailing}\n</context_after>`);
     const prompt = blocks.join("\n\n");
 
+    const useFallback = MODELS_WITH_FALLBACK.has(options.model);
+
     const response = await requestUrl({
         url: ANTHROPIC_MESSAGES_URL,
         method: "POST",
@@ -89,12 +107,14 @@ export async function explain(
         headers: {
             "x-api-key": apiKey,
             "anthropic-version": ANTHROPIC_VERSION,
+            ...(useFallback && { "anthropic-beta": FALLBACK_BETA }),
         },
         body: JSON.stringify({
             model: options.model,
             max_tokens: options.maxTokens,
             system: SYSTEM_PROMPT,
             messages: [{ role: "user", content: prompt }],
+            ...(useFallback && { fallbacks: "default" }),
         }),
         throw: false,
     });
@@ -114,9 +134,12 @@ export async function explain(
         .trim();
     if (!fullText) throw new Error("The model returned an empty response.");
 
+    const usedFallback = data.usage?.iterations?.some((entry) => entry.type === "fallback_message");
+    const fallbackModel = usedFallback ? data.model : null;
+
     const newlineIdx = fullText.indexOf("\n");
     if (newlineIdx === -1) {
-        return { title: "", body: fullText };
+        return { title: "", body: fullText, fallbackModel };
     }
 
     const rawTitle = fullText.slice(0, newlineIdx);
@@ -129,5 +152,5 @@ export async function explain(
         .replace(/^title\s*:\s*/i, "")
         .trim();
 
-    return { title, body };
+    return { title, body, fallbackModel };
 }
