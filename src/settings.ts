@@ -42,6 +42,9 @@ function numberControl(key: "contextBefore" | "contextAfter" | "maxTokens", min:
     };
 }
 
+// Characters that break paths or links, or a leading dot.
+const INVALID_FOLDER = /[#^[\]:*?"<>|]|(^|[\\/])\./;
+
 export class SageSettingTab extends PluginSettingTab {
     plugin: SagePlugin;
 
@@ -55,7 +58,15 @@ export class SageSettingTab extends PluginSettingTab {
             {
                 name: "Concepts folder",
                 desc: "Name of the folder where concept notes are created (vault root if blank).",
-                control: { type: "text", key: "conceptsFolder", placeholder: "Concepts" },
+                control: {
+                    type: "text",
+                    key: "conceptsFolder",
+                    placeholder: "Concepts",
+                    validate: (path) =>
+                        INVALID_FOLDER.test(path)
+                            ? 'Folder names cannot start with a period or contain # ^ [ ] : * ? " < > |'
+                            : undefined,
+                },
             },
             {
                 name: "Selection style",
