@@ -1,6 +1,6 @@
 import { App, PluginSettingTab, SecretComponent, Setting } from "obsidian";
 import type SagePlugin from "./main";
-import { MODELS, ModelId, DEFAULT_MODEL, EFFORTS, Effort, DEFAULT_EFFORT, DEFAULT_MAX_TOKENS } from "./model";
+import { MODELS, ModelId, DEFAULT_MODEL, EFFORTS, Effort, DEFAULT_EFFORT, DEFAULT_MAX_TOKENS, DEFAULT_PROMPT } from "./model";
 
 export type SelectionStyle = "none" | "highlight" | "wikilink";
 export type ConceptAlias = "icon" | "title";
@@ -15,6 +15,7 @@ export interface SageSettings {
     model: ModelId;
     effort: Effort;
     maxTokens: number;
+    prompt: string;
 }
 
 export const DEFAULT_SETTINGS: SageSettings = {
@@ -27,6 +28,7 @@ export const DEFAULT_SETTINGS: SageSettings = {
     model: DEFAULT_MODEL,
     effort: DEFAULT_EFFORT,
     maxTokens: DEFAULT_MAX_TOKENS,
+    prompt: DEFAULT_PROMPT,
 };
 
 export class SageSettingTab extends PluginSettingTab {
@@ -136,6 +138,20 @@ export class SageSettingTab extends PluginSettingTab {
                     .onChange(async (value) => {
                         const n = Number.parseInt(value, 10);
                         this.plugin.settings.maxTokens = Number.isFinite(n) && n >= 1 ? n : DEFAULT_MAX_TOKENS;
+                        await this.plugin.saveSettings();
+                    });
+            });
+
+        new Setting(this.containerEl)
+            .setName("Prompt")
+            .setDesc("Instructions for how explanations are written.")
+            .addTextArea((text) => {
+                text.inputEl.rows = 10;
+                text.inputEl.cols = 40;
+                text
+                    .setValue(this.plugin.settings.prompt)
+                    .onChange(async (value) => {
+                        this.plugin.settings.prompt = value;
                         await this.plugin.saveSettings();
                     });
             });
