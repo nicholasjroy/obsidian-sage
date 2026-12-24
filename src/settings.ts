@@ -59,7 +59,7 @@ export class SageSettingTab extends PluginSettingTab {
         new Setting(this.containerEl)
             .setName("Selection style")
             .setDesc((() => {
-                const frag = document.createDocumentFragment();
+                const frag = createFragment();
                 frag.appendText("Display style of the selected text after a concept is created. ");
                 frag.createEl("em", {
                     text:
@@ -170,7 +170,7 @@ export class SageSettingTab extends PluginSettingTab {
                 new SecretComponent(this.app, el)
                     .setValue(this.plugin.settings.apiKeySecret)
                     .onChange(async (value) => {
-                        this.plugin.settings.apiKeySecret = value;
+                        this.plugin.settings.apiKeySecret = value ?? "";
                         await this.plugin.saveSettings();
                     })
             );
