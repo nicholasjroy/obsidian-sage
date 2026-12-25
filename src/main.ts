@@ -1,7 +1,7 @@
 import { Plugin } from "obsidian";
 import { SageSettings, DEFAULT_SETTINGS, SageSettingTab } from "./settings";
 import { registerCommands } from "./commands";
-import { selectionTracker } from "./track";
+import { selectionTracker } from "./selection";
 
 export default class SagePlugin extends Plugin {
     settings!: SageSettings;
