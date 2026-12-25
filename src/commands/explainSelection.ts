@@ -8,7 +8,7 @@ import {
     getContextAround,
     sanitizeFilename,
 } from "../utils";
-import { explain, ExplainResult } from "../model";
+import { explain, ExplainResult } from "../anthropic";
 import { trackSelection } from "../track";
 
 export async function explainSelection(plugin: SagePlugin, editor: Editor) {
