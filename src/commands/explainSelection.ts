@@ -9,7 +9,7 @@ import {
     getContextAround,
     sanitizeFilename,
 } from "../utils";
-import { explain } from "../anthropic";
+import { explain } from "../llm/anthropic";
 import { trackSelection, Offsets } from "../track";
 
 // The result hides the spinner.

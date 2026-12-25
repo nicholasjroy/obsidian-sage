@@ -1,7 +1,7 @@
 import { App, PluginSettingTab, SettingDefinitionItem } from "obsidian";
 import type SagePlugin from "./main";
-import { MODELS, ModelId, DEFAULT_MODEL, EFFORTS, Effort, DEFAULT_EFFORT, DEFAULT_MAX_TOKENS } from "./model";
-import { DEFAULT_PROMPT } from "./prompts";
+import { MODELS, ModelId, DEFAULT_MODEL, EFFORTS, Effort, DEFAULT_EFFORT, DEFAULT_MAX_TOKENS } from "./llm/model";
+import { DEFAULT_PROMPT } from "./llm/prompts";
 
 export const LINK_STYLES = {
     selection: "Selected text",
