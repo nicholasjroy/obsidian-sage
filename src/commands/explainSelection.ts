@@ -9,7 +9,7 @@ import {
     getContextAround,
     sanitizeFilename,
 } from "../utils";
-import { explain, ExplainResult } from "../anthropic";
+import { explain } from "../anthropic";
 import { trackSelection, Offsets } from "../track";
 
 // The result hides the spinner.
@@ -119,31 +119,24 @@ export async function explainSelection(plugin: SagePlugin, editor: Editor) {
     const stopTracking = trackSelection(editor, from, to);
     const hideSpinner = showSpinner(`Sage: explaining "${truncate(selection)}"`);
 
-    let result: ExplainResult;
-    try {
-        result = await explain(selection, apiKey, { model, effort, maxTokens, prompt, context });
-    } catch (err) {
-        stopTracking();
-        new Notice(`Sage: ${err instanceof Error ? err.message : String(err)}`);
-        return;
-    } finally {
-        hideSpinner();
-    }
-    if (result.fallbackModel) {
-        new Notice(`Sage: ${model} declined this request. Answered by ${result.fallbackModel} instead.`);
-    }
-
-    const fallbackTitle = Math.random().toString(36).slice(2, 10);
-    const title = sanitizeFilename(result.title, fallbackTitle);
     const normalizedFolder = folder ? normalizePath(folder) : "";
-
+    let title: string;
     try {
+        const result = await explain(selection, apiKey, { model, effort, maxTokens, prompt, context });
+        if (result.fallbackModel) {
+            new Notice(`Sage: ${model} declined this request. Answered by ${result.fallbackModel} instead.`);
+        }
+
+        const fallbackTitle = Math.random().toString(36).slice(2, 10);
+        title = sanitizeFilename(result.title, fallbackTitle);
         const content = `${quoteCallout(selection)}\n\n${result.body}`;
         await createConceptNote(app, normalizedFolder, title, content, sourceFile);
     } catch (err) {
         stopTracking();
         new Notice(`Sage: ${err instanceof Error ? err.message : String(err)}`);
         return;
+    } finally {
+        hideSpinner();
     }
 
     insertLink(editor, stopTracking(), selection, linkStyle, normalizedFolder, title);
