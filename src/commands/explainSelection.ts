@@ -1,5 +1,5 @@
 import { Editor, Notice, normalizePath } from "obsidian";
-import type SagePlugin from "./main";
+import type SagePlugin from "../main";
 import {
     truncate,
     expandEditorSelectionToWords,
@@ -7,9 +7,9 @@ import {
     quoteCallout,
     getContextAround,
     sanitizeFilename,
-} from "./utils";
-import { explain, ExplainResult } from "./model";
-import { trackSelection } from "./track";
+} from "../utils";
+import { explain, ExplainResult } from "../model";
+import { trackSelection } from "../track";
 
 export async function explainSelection(plugin: SagePlugin, editor: Editor) {
     const { app, settings } = plugin;

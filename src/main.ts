@@ -1,6 +1,6 @@
 import { Plugin } from "obsidian";
 import { SageSettings, DEFAULT_SETTINGS, SageSettingTab } from "./settings";
-import { explainSelection } from "./explainSelection";
+import { registerCommands } from "./commands";
 import { selectionTracker } from "./track";
 
 export default class SagePlugin extends Plugin {
@@ -11,27 +11,7 @@ export default class SagePlugin extends Plugin {
         this.addSettingTab(new SageSettingTab(this.app, this));
         this.registerEditorExtension(selectionTracker);
 
-        this.registerEvent(
-            this.app.workspace.on("editor-menu", (menu, editor) => {
-                if (!editor.getSelection()) return;
-                menu.addItem((item) =>
-                    item.setTitle("Explain selection")
-                        .setIcon("leaf")
-                        .onClick(() => explainSelection(this, editor))
-                );
-            })
-        );
-
-        this.addCommand({
-            id: "explain-selection",
-            name: "Explain selection",
-            icon: "leaf",
-            editorCheckCallback: (checking, editor) => {
-                if (!editor.getSelection()) return false;
-                if (!checking) void explainSelection(this, editor);
-                return true;
-            },
-        });
+        registerCommands(this);
     }
 
     onunload() {}
