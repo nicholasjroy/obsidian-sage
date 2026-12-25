@@ -2,7 +2,7 @@ import { StateEffect, StateField } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { Editor, EditorPosition, editorInfoField } from "obsidian";
 
-interface Offsets {
+export interface Offsets {
     from: number;
     to: number;
 }
