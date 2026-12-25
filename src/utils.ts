@@ -11,17 +11,15 @@ export const truncate = (s: string, max = 50): string => {
 export function expandEditorSelectionToWords(editor: Editor): void {
     const from = editor.getCursor("from");
     const to = editor.getCursor("to");
-    const fromLine = editor.getLine(from.line);
-    const toLine = editor.getLine(to.line);
-    const isWord = (c: string) => /\w/.test(c);
+    // Finds word boundaries in any language, including those written without spaces.
+    const words = new Intl.Segmenter(undefined, { granularity: "word" });
+    const first = words.segment(editor.getLine(from.line)).containing(from.ch);
+    const last = words.segment(editor.getLine(to.line)).containing(to.ch - 1);
 
-    let fromCh = from.ch;
-    while (fromCh > 0 && isWord(fromLine.charAt(fromCh - 1))) fromCh--;
-
-    let toCh = to.ch;
-    while (toCh < toLine.length && isWord(toLine.charAt(toCh))) toCh++;
-
-    editor.setSelection({ line: from.line, ch: fromCh }, { line: to.line, ch: toCh });
+    editor.setSelection(
+        { line: from.line, ch: first?.isWordLike ? first.index : from.ch },
+        { line: to.line, ch: last?.isWordLike ? last.index + last.segment.length : to.ch },
+    );
 }
 
 function wrapLines(text: string, fn: (content: string) => string): string {
