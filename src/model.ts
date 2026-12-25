@@ -98,6 +98,15 @@ export interface ExplainResult {
     fallbackModel: string | null;
 }
 
+// Anthropic's own message if the reply has one, otherwise the whole reply.
+function errorMessage(text: string): string {
+    try {
+        return (JSON.parse(text) as { error: { message?: string } }).error.message ?? text;
+    } catch {
+        return text;
+    }
+}
+
 export async function explain(
     selection: string,
     apiKey: string,
@@ -137,7 +146,7 @@ export async function explain(
     });
 
     if (response.status < 200 || response.status >= 300) {
-        throw new Error(`Anthropic API error ${response.status}: ${response.text}`);
+        throw new Error(`Anthropic API error ${response.status}: ${errorMessage(response.text)}`);
     }
 
     const data = response.json as AnthropicMessagesResponse;
