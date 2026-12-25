@@ -51,14 +51,31 @@ function errorMessage(text: string): string {
     }
 }
 
+// The first line of the reply is the title; the rest is the explanation.
+function splitTitle(text: string): { title: string; body: string } {
+    const newlineIdx = text.indexOf("\n");
+    if (newlineIdx === -1) {
+        return { title: "", body: text };
+    }
+
+    const rawTitle = text.slice(0, newlineIdx);
+    const body = text.slice(newlineIdx + 1).trim();
+
+    const title = rawTitle
+        .replace(/^#+\s*/, "")
+        .replace(/^\*+|\*+$/g, "")
+        .replace(/^\p{Pi}|\p{Pf}$/gu, "")
+        .replace(/^title\s*:\s*/i, "")
+        .trim();
+
+    return { title, body };
+}
+
 export async function explain(
     selection: string,
     apiKey: string,
     options: ExplainOptions,
 ): Promise<ExplainResult> {
-    if (!apiKey) throw new Error("Missing Anthropic API key.");
-    if (!selection.trim()) throw new Error("Selection is empty.");
-
     const { leading = "", trailing = "" } = options.context ?? {};
     const blocks = [options.prompt];
     if (leading) blocks.push(`<context_before>\n${leading}\n</context_before>`);
@@ -107,20 +124,5 @@ export async function explain(
     const usedFallback = data.usage?.iterations?.some((entry) => entry.type === "fallback_message");
     const fallbackModel = usedFallback ? data.model : null;
 
-    const newlineIdx = fullText.indexOf("\n");
-    if (newlineIdx === -1) {
-        return { title: "", body: fullText, fallbackModel };
-    }
-
-    const rawTitle = fullText.slice(0, newlineIdx);
-    const body = fullText.slice(newlineIdx + 1).trim();
-
-    const title = rawTitle
-        .replace(/^#+\s*/, "")
-        .replace(/^\*+|\*+$/g, "")
-        .replace(/^\p{Pi}|\p{Pf}$/gu, "")
-        .replace(/^title\s*:\s*/i, "")
-        .trim();
-
-    return { title, body, fallbackModel };
+    return { ...splitTitle(fullText), fallbackModel };
 }
