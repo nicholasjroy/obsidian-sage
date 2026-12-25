@@ -3,7 +3,6 @@ import type SagePlugin from "./main";
 import {
     truncate,
     expandEditorSelectionToWords,
-    wrapHighlight,
     wrapWikilink,
     quoteCallout,
     getContextAround,
@@ -24,8 +23,7 @@ export async function explainSelection(plugin: SagePlugin, editor: Editor) {
 
     const {
         conceptsFolder,
-        selectionStyle,
-        conceptAlias,
+        linkStyle,
         apiKeySecret,
         contextBefore,
         contextAfter,
@@ -35,6 +33,10 @@ export async function explainSelection(plugin: SagePlugin, editor: Editor) {
         prompt,
     } = settings;
     const folder = conceptsFolder.trim();
+    if (linkStyle === "selection" && /\[\[|\]\]/.test(selection)) {
+        new Notice('Sage: cannot link a selection that contains "[[ ]]".');
+        return;
+    }
     const apiKey = apiKeySecret ? app.secretStorage.getSecret(apiKeySecret) : null;
     if (!apiKey) {
         new Notice("Sage: input an API key in settings.");
@@ -79,7 +81,7 @@ export async function explainSelection(plugin: SagePlugin, editor: Editor) {
         }
 
         if (app.vault.getAbstractFileByPath(path)) {
-            new Notice(`Sage: linked to existing note "${title}".`);
+            new Notice(`Sage: using existing note "${title}".`);
         } else {
             const noteBody = `${quoteCallout(selection)}\n\n${result.body}`;
             const created = await app.vault.create(path, noteBody);
@@ -88,17 +90,18 @@ export async function explainSelection(plugin: SagePlugin, editor: Editor) {
                     frontmatter.source = `[[${app.metadataCache.fileToLinktext(sourceFile, path)}]]`;
                 });
             }
+            new Notice(`Sage: created note "${title}".`);
         }
     } catch (err) {
         new Notice(`Sage: ${err instanceof Error ? err.message : String(err)}`);
         return;
     }
 
+    if (linkStyle === "none") return;
     const linkTarget = normalizedFolder ? `${normalizedFolder}/${title}` : title;
-    const alias = conceptAlias === "icon" ? "🌿" : title;
-    let body = selection;
-    if (selectionStyle === "highlight") body = wrapHighlight(selection);
-    if (selectionStyle === "wikilink") body = wrapWikilink(selection, linkTarget);
-    const link = selectionStyle === "wikilink" ? "" : ` [[${linkTarget}|${alias}]]`;
-    editor.replaceRange(`${body}${link}`, from, to);
+    const linked =
+        linkStyle === "selection"
+            ? wrapWikilink(selection, linkTarget)
+            : `${selection} [[${linkTarget}|${linkStyle === "icon" ? "🌱" : title}]]`;
+    editor.replaceRange(linked, from, to);
 }

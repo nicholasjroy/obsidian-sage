@@ -35,10 +35,6 @@ function wrapLines(text: string, fn: (content: string) => string): string {
         .join("\n");
 }
 
-export function wrapHighlight(text: string): string {
-    return wrapLines(text, (s) => `==${s}==`);
-}
-
 export function wrapWikilink(text: string, target: string): string {
     return wrapLines(text, (s) => `[[${target}|${s}]]`);
 }

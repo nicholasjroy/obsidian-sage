@@ -27,8 +27,7 @@ If a concept note with the same title already exists, Sage links to it instead o
 ## Settings
 
 - **Concepts folder**: where concept notes are created (vault root if blank).
-- **Selection style**: how the original selection looks after linking (plain, highlighted, or a wikilink).
-- **Concept alias**: display the link as "🌿" or the concept's title.
+- **Link style**: show the link as the selected text, 🌱, or the note's title, or add no link.
 - **Context before** and **Context after**: maximum number of characters to include on each side of the selection.
 - **Model**: which Anthropic model to use. If a model declines a request, an earlier model may answer at its own price. Fable models and Opus 5.6 need 30-day data retention, the Anthropic default.
 - **Effort**: how much the model thinks before answering. Lower is faster and cheaper. Claude Haiku 4.5 ignores this.

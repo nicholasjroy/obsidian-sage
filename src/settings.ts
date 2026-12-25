@@ -2,13 +2,17 @@ import { App, PluginSettingTab, SettingDefinitionItem } from "obsidian";
 import type SagePlugin from "./main";
 import { MODELS, ModelId, DEFAULT_MODEL, EFFORTS, Effort, DEFAULT_EFFORT, DEFAULT_MAX_TOKENS, DEFAULT_PROMPT } from "./model";
 
-export type SelectionStyle = "none" | "highlight" | "wikilink";
-export type ConceptAlias = "icon" | "title";
+export const LINK_STYLES = {
+    selection: "Selected text",
+    icon: "🌱",
+    title: "Note title",
+    none: "None",
+} as const;
+export type LinkStyle = keyof typeof LINK_STYLES;
 
 export interface SageSettings {
     conceptsFolder: string;
-    selectionStyle: SelectionStyle;
-    conceptAlias: ConceptAlias;
+    linkStyle: LinkStyle;
     apiKeySecret: string;
     contextBefore: number;
     contextAfter: number;
@@ -20,8 +24,7 @@ export interface SageSettings {
 
 export const DEFAULT_SETTINGS: SageSettings = {
     conceptsFolder: "concepts",
-    selectionStyle: "none",
-    conceptAlias: "title",
+    linkStyle: "title",
     apiKeySecret: "",
     contextBefore: 1000,
     contextAfter: 1000,
@@ -69,25 +72,14 @@ export class SageSettingTab extends PluginSettingTab {
                 },
             },
             {
-                name: "Selection style",
+                name: "Link style",
                 desc: createFragment((frag) => {
-                    frag.appendText("Display style of the selected text after a concept is created. ");
+                    frag.appendText("What the link to the concept note shows. ");
                     frag.createEl("em", {
-                        text:
-                            'Warning: "Highlight" breaks existing highlights in the selected text, ' +
-                            'and "Wikilink" breaks math rendering.',
+                        text: 'Warning: "Selected text" breaks math rendering and cannot link text that contains "[[ ]]".',
                     });
                 }),
-                control: {
-                    type: "dropdown",
-                    key: "selectionStyle",
-                    options: { none: "None", highlight: "Highlight", wikilink: "Wikilink" },
-                },
-            },
-            {
-                name: "Concept alias",
-                desc: "Display name of the concept wikilink.",
-                control: { type: "dropdown", key: "conceptAlias", options: { icon: "🌿", title: "Title" } },
+                control: { type: "dropdown", key: "linkStyle", options: LINK_STYLES },
             },
             {
                 name: "Context before",
