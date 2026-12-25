@@ -7,7 +7,7 @@ export function registerCommands(plugin: SagePlugin) {
             if (!editor.getSelection()) return;
             menu.addItem((item) =>
                 item.setTitle("Explain selection")
-                    .setIcon("leaf")
+                    .setIcon("sprout")
                     .onClick(() => explainSelection(plugin, editor))
             );
         })
@@ -16,7 +16,7 @@ export function registerCommands(plugin: SagePlugin) {
     plugin.addCommand({
         id: "explain-selection",
         name: "Explain selection",
-        icon: "leaf",
+        icon: "sprout",
         editorCheckCallback: (checking, editor) => {
             if (!editor.getSelection()) return false;
             if (!checking) void explainSelection(plugin, editor);
