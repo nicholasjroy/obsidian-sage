@@ -9,6 +9,7 @@ import {
     sanitizeFilename,
 } from "./utils";
 import { explain, ExplainResult } from "./model";
+import { trackSelection } from "./track";
 
 export async function explainSelection(plugin: SagePlugin, editor: Editor) {
     const { app, settings } = plugin;
@@ -44,6 +45,7 @@ export async function explainSelection(plugin: SagePlugin, editor: Editor) {
     }
 
     const context = getContextAround(editor, from, to, contextBefore, contextAfter);
+    const stopTracking = trackSelection(editor, from, to);
 
     const notice = new Notice("", 0);
     const baseText = `Sage: explaining "${truncate(selection)}"`;
@@ -60,6 +62,7 @@ export async function explainSelection(plugin: SagePlugin, editor: Editor) {
     try {
         result = await explain(selection, apiKey, { model, effort, maxTokens, prompt, context });
     } catch (err) {
+        stopTracking();
         new Notice(`Sage: ${err instanceof Error ? err.message : String(err)}`);
         return;
     } finally {
@@ -93,15 +96,27 @@ export async function explainSelection(plugin: SagePlugin, editor: Editor) {
             new Notice(`Sage: created note "${title}".`);
         }
     } catch (err) {
+        stopTracking();
         new Notice(`Sage: ${err instanceof Error ? err.message : String(err)}`);
         return;
     }
 
+    const range = stopTracking();
     if (linkStyle === "none") return;
+    if (!range) {
+        new Notice("Sage: the note is no longer open, so no link was added.");
+        return;
+    }
+    const start = editor.offsetToPos(range.from);
+    const end = editor.offsetToPos(range.to);
+    if (editor.getRange(start, end) !== selection) {
+        new Notice("Sage: the selected text changed, so no link was added.");
+        return;
+    }
     const linkTarget = normalizedFolder ? `${normalizedFolder}/${title}` : title;
     const linked =
         linkStyle === "selection"
             ? wrapWikilink(selection, linkTarget)
             : `${selection} [[${linkTarget}|${linkStyle === "icon" ? "🌱" : title}]]`;
-    editor.replaceRange(linked, from, to);
+    editor.replaceRange(linked, start, end);
 }

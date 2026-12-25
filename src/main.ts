@@ -1,6 +1,7 @@
 import { Plugin } from "obsidian";
 import { SageSettings, DEFAULT_SETTINGS, SageSettingTab } from "./settings";
 import { explainSelection } from "./explainSelection";
+import { selectionTracker } from "./track";
 
 export default class SagePlugin extends Plugin {
     settings!: SageSettings;
@@ -8,6 +9,7 @@ export default class SagePlugin extends Plugin {
     async onload() {
         await this.loadSettings();
         this.addSettingTab(new SageSettingTab(this.app, this));
+        this.registerEditorExtension(selectionTracker);
 
         this.registerEvent(
             this.app.workspace.on("editor-menu", (menu, editor) => {
